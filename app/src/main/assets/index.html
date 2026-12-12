@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>OrsayIPTV Kumanda</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #09111E;
+    color: #ECF2FA;
+    font-family: -apple-system, Roboto, "Segoe UI", sans-serif;
+    height: 100%;
+}
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.topbar {
+    background: #0F1C31;
+    border-bottom: 1px solid #1E3254;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.brand {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+.brand span { color: #54A6FF; }
+.pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: #3B1722;
+    color: #FF8DA1;
+    border: 1px solid #6E2538;
+    white-space: nowrap;
+}
+.pill.ok {
+    background: #0E3A2A;
+    color: #5CF0A5;
+    border-color: #1F6E50;
+}
+.content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px;
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+.card {
+    background: #101D33;
+    border: 1px solid #1E3354;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+.card-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #84A3CE;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.now-box {
+    background: #0B1526;
+    border: 1px solid #1D355B;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 290px;
+    margin: 4px auto 12px;
+}
+button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ECF2FA;
+    background: #182947;
+    border: 1px solid #2A4370;
+    border-radius: 12px;
+    padding: 12px 8px;
+    cursor: pointer;
+}
+button:active {
+    background: #274373;
+    transform: scale(0.97);
+}
+button.primary {
+    background: #1D6FE2;
+    border-color: #56A4FF;
+    color: #FFFFFF;
+}
+button.primary:active { background: #185CC0; }
+button.ok-btn {
+    background: #1D6FE2;
+    border-color: #77B7FF;
+    font-size: 17px;
+    font-weight: 800;
+}
+button.green {
+    background: #146B46;
+    border-color: #25A870;
+}
+.row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+.row > * { flex: 1; }
+.colors {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 10px;
+}
+.c-btn { font-size: 12px; padding: 10px 4px; }
+.c-red { border-bottom: 4px solid #E2445C; }
+.c-green { border-bottom: 4px solid #2AC67E; }
+.c-yellow { border-bottom: 4px solid #E5B636; }
+.c-blue { border-bottom: 4px solid #2B84F3; }
+
+input, textarea {
+    width: 100%;
+    background: #0A1324;
+    border: 1px solid #29436D;
+    border-radius: 10px;
+    color: #F2F7FF;
+    padding: 11px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+input:focus, textarea:focus { border-color: #55A6FF; }
+label.lbl {
+    display: block;
+    font-size: 12px;
+    color: #93AFD6;
+    margin: 8px 0 4px;
+    font-weight: 700;
+}
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.chip {
+    background: #142642;
+    border: 1px solid #2A4673;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.chip.active {
+    background: #1D6FE2;
+    border-color: #7AB8FF;
+}
+.chan-list {
+    max-height: 290px;
+    overflow-y: auto;
+    border: 1px solid #1B2E4E;
+    border-radius: 10px;
+    background: #0A1324;
+    margin-top: 8px;
+}
+.chan-row {
+    padding: 11px 12px;
+    border-bottom: 1px solid #152540;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+.chan-row:active { background: #193158; }
+.chan-grp {
+    font-size: 11px;
+    color: #7E9DC7;
+    background: #12223C;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.note {
+    font-size: 12px;
+    color: #97B3D8;
+    background: #0B1526;
+    border: 1px solid #1C3052;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    line-height: 1.45;
+}
+.note.ok { border-color: #207A55; color: #7AF2B5; background: #0B251B; }
+.note.err { border-color: #822F42; color: #FF9DB0; background: #261017; }
+video {
+    width: 100%;
+    height: 185px;
+    background: #000;
+    border-radius: 10px;
+    margin-top: 8px;
+}
+.navbar {
+    background: #0D182A;
+    border-top: 1px solid #1D3152;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 4px 6px 6px;
+    gap: 4px;
+}
+.nav-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: #84A0C7;
+    padding: 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+.nav-btn .ico { font-size: 18px; }
+.nav-btn.active {
+    background: #162B4D;
+    color: #FFFFFF;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="brand">Orsay<span>IPTV</span> Kumanda</div>
+    <div id="connPill" class="pill">Baglaniyor...</div>
+</div>
+
+<div class="content">
+    <!-- TAB 1: KUMANDA -->
+    <div id="tab-remote" class="tab-pane active">
+        <div class="card">
+            <div class="card-title">TV Durumu</div>
+            <div id="nowBox" class="now-box">Sunucudan durum bekleniyor...</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Yon ve Kontrol</div>
+            <div class="dpad">
+                <button onclick="sendKey('HOME');">Kutucuklar</button>
+                <button onclick="sendKey('UP');">&#9650;</button>
+                <button onclick="sendKey('RETURN');">Geri</button>
+
+                <button onclick="sendKey('LEFT');">&#9664;</button>
+                <button class="ok-btn" onclick="sendKey('ENTER');">OK</button>
+                <button onclick="sendKey('RIGHT');">&#9654;</button>
+
+                <button onclick="sendKey('CH_DOWN');">Kanal -</button>
+                <button onclick="sendKey('DOWN');">&#9660;</button>
+                <button onclick="sendKey('CH_UP');">Kanal +</button>
+            </div>
+            <div class="row">
+                <button class="primary" onclick="sendCmd({type:'FULLSCREEN'});">Tam Ekran</button>
+                <button onclick="sendKey('PLAY');">Oynat</button>
+                <button onclick="sendKey('STOP');">Durdur</button>
+            </div>
+            <div class="colors">
+                <button class="c-btn c-red" onclick="sendKey('RED');">Ara</button>
+                <button class="c-btn c-green" onclick="sendKey('GREEN');">Oran</button>
+                <button class="c-btn c-yellow" onclick="sendKey('YELLOW');">Favori</button>
+                <button class="c-btn c-blue" onclick="sendKey('BLUE');">Ayarlar</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Ses Kontrolu (Uygulama &amp; TV Donanim)</div>
+            <div class="row">
+                <button onclick="sendCmd({type:'VOL_DELTA',delta:-3});">App Ses -</button>
+                <button onclick="sendCmd({type:'MUTE_TOGGLE'});">App Sessiz</button>
+                <button onclick="sendCmd({type:'VOL_DELTA',delta:3});">App Ses +</button>
+            </div>
+            <div class="row">
+                <button onclick="upnpVolStep(-3);">TV Ses -</button>
+                <button onclick="upnpMuteToggle();">TV Sessiz</button>
+                <button onclick="upnpVolStep(3);">TV Ses +</button>
+            </div>
+            <div id="tvHwBox" class="note">TV UPnP sesi okunuyor...</div>
+        </div>
+    </div>
+
+    <!-- TAB 2: KANALLAR & YAYIN -->
+    <div id="tab-channels" class="tab-pane">
+        <div class="card">
+            <div class="card-title">TV Kutucuk Menuleri</div>
+            <div id="tileChips" class="chips">Henuz TV baglantisi yok.</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Kanallar (Dokun = TV'de Ac)</div>
+            <input id="chanSearch" type="text" placeholder="Kanal ara..." oninput="renderChannelList();" />
+            <div id="chanList" class="chan-list"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Telefonda Canli Izle / URL Gonder</div>
+            <div class="row">
+                <button class="primary" onclick="togglePhonePreview();">Telefonda Yayini Ac/Kapat</button>
+            </div>
+            <video id="phoneVideo" controls playsinline style="display:none;"></video>
+            <label class="lbl">Ozel Kanal Linki (.m3u8 / .ts)</label>
+            <input id="directUrl" type="text" placeholder="http://.../yayin.m3u8" />
+            <div class="row">
+                <button class="primary" onclick="sendDirectUrl(true);">TV App'te Ac</button>
+                <button onclick="sendDirectDlna();">DLNA ile TV'ye At</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: M3U LISTE YUKLE -> USB & KUTUCUK -->
+    <div id="tab-upload" class="tab-pane">
+        <div class="card">
+            <div class="card-title">Telefondan M3U Yukle &#8594; USB &amp; Yeni Kutucuk</div>
+            <label class="lbl">1. Kutucuk Menusu Adi</label>
+            <input id="upName" type="text" placeholder="Orn: Belgesel Yeni veya Spor Listem" />
+
+            <label class="lbl">2. Telefondan Dosya Sec (.m3u / .m3u8)</label>
+            <div class="row">
+                <button class="primary" onclick="pickM3uFromPhone();">Dosya Sec (.m3u / .m3u8)</button>
+            </div>
+            <input id="webFileFallback" type="file" accept=".m3u,.m3u8,.txt" style="display:none;" />
+            <div id="pickedInfo" class="note">Henuz dosya secilmedi.</div>
+
+            <label class="lbl">veya M3U URL / Kanal Metni Yapistir</label>
+            <input id="upUrl" type="text" placeholder="http://.../liste.m3u" style="margin-bottom:8px;" />
+            <textarea id="upText" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal Adi&#10;http://.../yayin.m3u8"></textarea>
+
+            <div class="row">
+                <button class="green" onclick="uploadM3u(false);">USB'ye Indir &amp; Kutucuk Ekle</button>
+                <button class="primary" onclick="uploadM3u(true);">Yukle &amp; TV'de Ac</button>
+            </div>
+            <div id="uploadStatus" class="note">Yuklediginiz liste hem PC'ye hem takili USB bellege indirilir, TV'de yeni kare kutucuk olarak acilir.</div>
+        </div>
+    </div>
+
+    <!-- TAB 4: AYARLAR -->
+    <div id="tab-settings" class="tab-pane">
+        <div class="card">
+            <div class="card-title">Baglanti Ayarlari</div>
+            <label class="lbl">PC Kopru Sunucusu (tv_kumanda)</label>
+            <input id="cfgServer" type="text" value="http://192.168.1.6:8787" />
+
+            <label class="lbl">Samsung TV IP Adresi (UPnP / DLNA)</label>
+            <input id="cfgTvIp" type="text" value="192.168.1.9" />
+
+            <div class="row" style="margin-top:12px;">
+                <button class="primary" onclick="saveSettings();">Kaydet ve Test Et</button>
+                <button onclick="queryUpnpDirect();">TV UPnP Test</button>
+            </div>
+            <div id="settingsStatus" class="note">Varsayilan: PC 192.168.1.6:8787 | TV 192.168.1.9</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Hizli Bilgi</div>
+            <div class="note">
+                1. PC'de <strong>kumandayi_baslat.bat</strong> acik oldugunda tam kontrol, kanal listesi, canlı yayın ve USB'ye M3U indirme calisir.<br/>
+                2. PC kapaliyken bile <strong>TV Ses -/+</strong>, <strong>TV Sessiz</strong> ve <strong>DLNA ile TV'ye At</strong> doğrudan Wi-Fi uzerinden TV'ye baglanir.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="navbar">
+    <button class="nav-btn active" onclick="switchTab('remote', this);"><span class="ico">&#127918;</span>Kumanda</button>
+    <button class="nav-btn" onclick="switchTab('channels', this);"><span class="ico">&#128250;</span>Kanallar</button>
+    <button class="nav-btn" onclick="switchTab('upload', this);"><span class="ico">&#128228;</span>M3U Yukle</button>
+    <button class="nav-btn" onclick="switchTab('settings', this);"><span class="ico">&#9881;</span>Ayarlar</button>
+</div>
+
+<script>
+var serverUrl = 'http://192.168.1.6:8787';
+var tvIp = '192.168.1.9';
+var lastStatus = null;
+var lastUpnpVol = 20;
+var lastUpnpMuted = false;
+var pickedFileName = '';
+var pickedFileContent = '';
+var previewOn = false;
+var httpCallbacks = {};
+var reqCounter = 0;
+
+function hasAndroidBridge() {
+    return (typeof window.OrsayAndroid !== 'undefined' && window.OrsayAndroid);
+}
+
+function b64DecodeUtf8(b64) {
+    try {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+        }
+        if (typeof TextDecoder !== 'undefined') {
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+        return decodeURIComponent(escape(bin));
+    } catch (e) {
+        return '';
+    }
+}
+
+window.onAndroidHttpResult = function (reqId, status, bodyB64) {
+    var cb = httpCallbacks[reqId];
+    if (cb) {
+        delete httpCallbacks[reqId];
+        cb(status, b64DecodeUtf8(bodyB64));
+    }
+};
+
+function apiRequest(method, pathOrUrl, bodyObj, cb) {
+    var fullUrl = (pathOrUrl.indexOf('http') === 0) ? pathOrUrl : (serverUrl + pathOrUrl);
+    var jsonStr = bodyObj ? JSON.stringify(bodyObj) : '';
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.httpAsync === 'function') {
+        var id = 'r_' + (++reqCounter);
+        httpCallbacks[id] = function (status, txt) {
+            var parsed = null;
+            try { parsed = txt ? JSON.parse(txt) : null; } catch (e) {}
+            cb(status >= 200 && status < 300, parsed, txt, status);
+        };
+        window.OrsayAndroid.httpAsync(id, method, fullUrl, jsonStr);
+        return;
+    }
+    var opts = { method: method };
+    if (method === 'POST') {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = jsonStr;
+    }
+    fetch(fullUrl, opts).then(function (r) {
+        return r.text().then(function (txt) {
+            var parsed = null;
+            try { parsed = txt ? JSON.parse(txt) : null; } catch (e) {}
+            cb(r.ok, parsed, txt, r.status);
+        });
+    }).catch(function (err) {
+        cb(false, null, String(err), 0);
+    });
+}
+
+function escapeHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function switchTab(name, btn) {
+    var panes = document.querySelectorAll('.tab-pane');
+    for (var i = 0; i < panes.length; i++) { panes[i].className = 'tab-pane'; }
+    var target = document.getElementById('tab-' + name);
+    if (target) { target.className = 'tab-pane active'; }
+
+    var btns = document.querySelectorAll('.nav-btn');
+    for (var j = 0; j < btns.length; j++) { btns[j].className = 'nav-btn'; }
+    if (btn) { btn.className = 'nav-btn active'; }
+}
+
+function sendCmd(obj) {
+    apiRequest('POST', '/api/command', obj, function () {});
+}
+
+function sendKey(action) {
+    sendCmd({ type: 'KEY', action: action });
+}
+
+function refreshStatus() {
+    apiRequest('GET', '/api/status', null, function (ok, st) {
+        var pill = document.getElementById('connPill');
+        var box = document.getElementById('nowBox');
+        if (!ok || !st) {
+            pill.className = 'pill';
+            pill.innerHTML = 'PC Sunucu Kapali';
+            box.innerHTML = 'PC kumanda sunucusuna (<strong>' + escapeHtml(serverUrl) + '</strong>) ulasilamadi. Ayarlar sekmesinden IP kontrol edin veya dogrudan TV UPnP ses butonlarini kullanin.';
+            return;
+        }
+        lastStatus = st;
+        if (st.tvOnline) {
+            pill.className = 'pill ok';
+            pill.innerHTML = 'TV Bagli (' + escapeHtml(st.tvIp || tvIp) + ')';
+            var s = st.tvState || {};
+            var ch = s.playingChannel ? s.playingChannel.name : 'Kanal secilmedi';
+            box.innerHTML =
+                'Liste: <strong>' + escapeHtml(s.activeTileLabel || 'Kutucuk Ekrani') + '</strong><br/>' +
+                'Oynayan: <strong>' + escapeHtml(ch) + '</strong> (' + escapeHtml(s.playerState || 'idle') + ')<br/>' +
+                'Ekran: ' + (s.fullscreen ? 'Tam Ekran' : (s.screen === 'home' ? 'Kutucuk Ana Ekran' : 'Liste')) +
+                ' &bull; Ses: ' + (s.volume >= 0 ? s.volume : '-');
+            renderTiles(s.tiles || [], s.activeTileId || '');
+            renderChannelList();
+        } else {
+            pill.className = 'pill';
+            pill.innerHTML = 'PC OK / TV Bekleniyor';
+            box.innerHTML = 'PC sunucusu acik (<strong>' + escapeHtml(serverUrl) + '</strong>), ancak TV uygulamasi (<strong>Orsay IPTV</strong>) henuz acik degil.';
+        }
+    });
+}
+
+function renderTiles(tiles, activeId) {
+    var el = document.getElementById('tileChips');
+    if (!tiles || !tiles.length) {
+        el.innerHTML = 'Kutucuk bulunamadi.';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < tiles.length; i++) {
+        var t = tiles[i];
+        html += '<div class="chip ' + (t.id === activeId ? 'active' : '') + '" onclick="sendCmd({type:\'OPEN_TILE\',index:' + t.idx + '});">' +
+                '[' + escapeHtml(t.badge) + '] ' + escapeHtml(t.label) + '</div>';
+    }
+    el.innerHTML = html;
+}
+
+function renderChannelList() {
+    var el = document.getElementById('chanList');
+    var channels = (lastStatus && lastStatus.tvState && lastStatus.tvState.channels) ? lastStatus.tvState.channels : [];
+    var q = (document.getElementById('chanSearch').value || '').trim().toLowerCase();
+    if (!channels.length) {
+        el.innerHTML = '<div style="padding:12px;color:#8CA6CB;font-size:13px;">Kanal listesi icin TV\'de bir kutucuk acin.</div>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < channels.length; i++) {
+        var ch = channels[i];
+        if (q && ch.name.toLowerCase().indexOf(q) === -1) { continue; }
+        html += '<div class="chan-row" onclick="sendCmd({type:\'PLAY_CHANNEL\',index:' + ch.idx + ',fullscreen:true});">' +
+                '<span>' + escapeHtml(ch.name) + '</span>' +
+                '<span class="chan-grp">' + escapeHtml(ch.group || 'Genel') + '</span>' +
+                '</div>';
+    }
+    el.innerHTML = html || '<div style="padding:12px;color:#8CA6CB;">Eslesen kanal yok.</div>';
+}
+
+function togglePhonePreview() {
+    var vid = document.getElementById('phoneVideo');
+    previewOn = !previewOn;
+    if (!previewOn) {
+        try { vid.pause(); } catch (e) {}
+        vid.style.display = 'none';
+        vid.src = '';
+        return;
+    }
+    var ch = (lastStatus && lastStatus.tvState) ? lastStatus.tvState.playingChannel : null;
+    if (!ch || !ch.url) {
+        alert('TV\'de su an acik kanal yok.');
+        previewOn = false;
+        return;
+    }
+    vid.style.display = 'block';
+    vid.src = serverUrl + '/api/stream-proxy?url=' + encodeURIComponent(ch.url);
+    vid.play().catch(function () {});
+}
+
+function sendDirectUrl(fs) {
+    var u = document.getElementById('directUrl').value.trim();
+    if (!u) { alert('Yayin linki girin.'); return; }
+    sendCmd({ type: 'PLAY_URL', name: 'Telefon Yayini', url: u, fullscreen: !!fs });
+}
+
+function sendDirectDlna() {
+    var u = document.getElementById('directUrl').value.trim();
+    if (!u) { alert('Yayin linki girin.'); return; }
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.directUpnpAsync === 'function') {
+        var id = 'r_' + (++reqCounter);
+        httpCallbacks[id] = function (st) {
+            if (hasAndroidBridge()) { window.OrsayAndroid.showToast(st >= 200 && st < 300 ? 'DLNA TV\'ye gonderildi' : 'DLNA hatasi'); }
+        };
+        window.OrsayAndroid.directUpnpAsync(id, tvIp, 'dlnaPlay', u);
+        return;
+    }
+    apiRequest('POST', '/api/lan/dlna-play', { ip: tvIp, url: u }, function () {});
+}
+
+function queryTvHwInfo() {
+    apiRequest('GET', '/api/lan/tvinfo?ip=' + encodeURIComponent(tvIp), null, function (ok, info) {
+        var el = document.getElementById('tvHwBox');
+        if (ok && info && info.ok) {
+            if (typeof info.upnpVolume === 'number' && info.upnpVolume >= 0) {
+                lastUpnpVol = info.upnpVolume;
+            }
+            el.innerHTML = 'TV: <strong>' + escapeHtml(info.friendlyName || 'Samsung TV') + '</strong> (' + escapeHtml(info.modelName || '') + ') &bull; UPnP Ses: <strong>' + lastUpnpVol + '</strong>';
+        }
+    });
+}
+
+function upnpVolStep(delta) {
+    lastUpnpVol = Math.max(0, Math.min(100, lastUpnpVol + delta));
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.directUpnpAsync === 'function') {
+        var id = 'r_' + (++reqCounter);
+        httpCallbacks[id] = function () {
+            document.getElementById('tvHwBox').innerHTML = 'TV UPnP Ses: <strong>' + lastUpnpVol + '</strong>';
+        };
+        window.OrsayAndroid.directUpnpAsync(id, tvIp, 'setVolume', String(lastUpnpVol));
+        return;
+    }
+    apiRequest('POST', '/api/lan/upnp', { ip: tvIp, port: 7676, action: 'volume', volume: lastUpnpVol }, function () {
+        queryTvHwInfo();
+    });
+}
+
+function upnpMuteToggle() {
+    lastUpnpMuted = !lastUpnpMuted;
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.directUpnpAsync === 'function') {
+        var id = 'r_' + (++reqCounter);
+        httpCallbacks[id] = function () {};
+        window.OrsayAndroid.directUpnpAsync(id, tvIp, 'setMute', lastUpnpMuted ? '1' : '0');
+        return;
+    }
+    apiRequest('POST', '/api/lan/upnp', { ip: tvIp, port: 7676, action: 'mute', muted: lastUpnpMuted }, function () {});
+}
+
+function pickM3uFromPhone() {
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.pickM3uFile === 'function') {
+        window.OrsayAndroid.pickM3uFile();
+        return;
+    }
+    document.getElementById('webFileFallback').click();
+}
+
+document.getElementById('webFileFallback').addEventListener('change', function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+        applyPickedM3u(f.name, String(reader.result || ''));
+    };
+    reader.readAsText(f);
+});
+
+window.onAndroidM3uPicked = function (nameB64, contentB64) {
+    var fname = b64DecodeUtf8(nameB64) || 'telefon_liste.m3u';
+    var content = b64DecodeUtf8(contentB64) || '';
+    applyPickedM3u(fname, content);
+};
+
+function applyPickedM3u(fname, content) {
+    pickedFileName = fname;
+    pickedFileContent = content;
+    var nameInput = document.getElementById('upName');
+    if (!nameInput.value.trim()) {
+        nameInput.value = fname.replace(/\.(m3u8?|txt)$/i, '').replace(/[_-]+/g, ' ');
+    }
+    var info = document.getElementById('pickedInfo');
+    info.className = 'note ok';
+    info.innerHTML = 'Secilen dosya: <strong>' + escapeHtml(fname) + '</strong> (' + content.length + ' karakter hazir)';
+}
+
+function uploadM3u(openNow) {
+    var name = document.getElementById('upName').value.trim();
+    var m3uUrl = document.getElementById('upUrl').value.trim();
+    var pasted = document.getElementById('upText').value.trim();
+    var stEl = document.getElementById('uploadStatus');
+
+    var content = pasted || pickedFileContent;
+    if (!content && !m3uUrl) {
+        stEl.className = 'note err';
+        stEl.innerHTML = 'Once telefondan bir .m3u dosyasi secin, URL girin veya kanal listesi yapistirin.';
+        return;
+    }
+
+    stEl.className = 'note';
+    stEl.innerHTML = 'Liste PC + USB bellege indiriliyor ve TV kutucugu olusturuluyor...';
+
+    apiRequest('POST', '/api/list/upload', {
+        name: name,
+        filename: pickedFileName || '',
+        content: content,
+        url: m3uUrl,
+        openNow: !!openNow
+    }, function (ok, res) {
+        if (!ok || !res || !res.ok) {
+            stEl.className = 'note err';
+            stEl.innerHTML = 'Hata: ' + escapeHtml((res && res.error) ? res.error : 'PC sunucusuna ulasilamadi.');
+            return;
+        }
+        var usbTxt = res.usbSaved ? ('USB (' + escapeHtml((res.usbDrives || []).join(', ')) + ') kaydedildi') : 'PC lists/ kaydedildi (USB takili degil)';
+        stEl.className = 'note ok';
+        stEl.innerHTML =
+            'Basarili: <strong>' + escapeHtml(res.label) + '</strong> (' + res.channelCount + ' kanal)<br/>' +
+            'Dosya: ' + escapeHtml(res.filename) + ' &bull; ' + usbTxt + '<br/>' +
+            'TV\'de yeni kutucuk olusturuldu.';
+    });
+}
+
+function saveSettings() {
+    var srv = document.getElementById('cfgServer').value.trim().replace(/\/+$/, '');
+    var tv = document.getElementById('cfgTvIp').value.trim();
+    if (!srv) { srv = 'http://192.168.1.6:8787'; }
+    if (!tv) { tv = '192.168.1.9'; }
+    serverUrl = srv;
+    tvIp = tv;
+    if (hasAndroidBridge()) {
+        window.OrsayAndroid.setServerUrl(srv);
+        window.OrsayAndroid.setTvIp(tv);
+    }
+    var box = document.getElementById('settingsStatus');
+    box.className = 'note';
+    box.innerHTML = 'Baglanti test ediliyor: ' + escapeHtml(srv) + '...';
+    apiRequest('GET', '/api/status', null, function (ok, res) {
+        if (ok && res) {
+            box.className = 'note ok';
+            box.innerHTML = 'Baglandi! TV: ' + (res.tvOnline ? 'Acik (' + escapeHtml(res.tvIp) + ')' : 'Bekleniyor') + ' &bull; PC: ' + escapeHtml(srv);
+        } else {
+            box.className = 'note err';
+            box.innerHTML = 'PC koprusune ulasilamadi (' + escapeHtml(srv) + '). PC\'de kumandayi_baslat.bat acik mi?';
+        }
+    });
+}
+
+function queryUpnpDirect() {
+    var box = document.getElementById('settingsStatus');
+    box.className = 'note';
+    box.innerHTML = tvIp + ':7676 dogrudan test ediliyor...';
+    if (hasAndroidBridge() && typeof window.OrsayAndroid.directUpnpAsync === 'function') {
+        var id = 'r_' + (++reqCounter);
+        httpCallbacks[id] = function (st) {
+            box.className = (st >= 200 && st < 300) ? 'note ok' : 'note err';
+            box.innerHTML = (st >= 200 && st < 300)
+                ? ('TV (' + escapeHtml(tvIp) + ':7676) UPnP yanit verdi (HTTP ' + st + ').')
+                : ('TV (' + escapeHtml(tvIp) + ':7676) yanit vermedi (HTTP ' + st + ').');
+        };
+        window.OrsayAndroid.directUpnpAsync(id, tvIp, 'getVolume', '');
+    } else {
+        queryTvHwInfo();
+    }
+}
+
+(function init() {
+    if (hasAndroidBridge()) {
+        serverUrl = window.OrsayAndroid.getServerUrl() || serverUrl;
+        tvIp = window.OrsayAndroid.getTvIp() || tvIp;
+    }
+    document.getElementById('cfgServer').value = serverUrl;
+    document.getElementById('cfgTvIp').value = tvIp;
+    refreshStatus();
+    queryTvHwInfo();
+    setInterval(refreshStatus, 2000);
+})();
+</script>
+</body>
+</html>
