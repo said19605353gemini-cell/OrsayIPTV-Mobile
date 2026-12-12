@@ -29,11 +29,13 @@ public class MainActivity extends Activity {
 
     private static final int REQ_PICK_M3U = 4102;
     private static final String PREFS_NAME = "orsay_iptv_prefs";
-    private static final String DEFAULT_SERVER_URL = "http://192.168.1.6:8787";
+    private static final String DEFAULT_SERVER_URL = "http://127.0.0.1:8787";
+    private static final String DEFAULT_PC_URL = "http://192.168.1.6:8787";
     private static final String DEFAULT_TV_IP = "192.168.1.9";
 
     private WebView webView;
     private SharedPreferences prefs;
+    private LocalBridgeServer localServer;
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -41,6 +43,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        localServer = new LocalBridgeServer(this);
+        localServer.start();
 
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF09111E);
@@ -63,6 +68,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (localServer != null) {
+            localServer.stop();
+        }
         executor.shutdownNow();
         if (webView != null) {
             webView.destroy();
@@ -163,6 +171,23 @@ public class MainActivity extends Activity {
             if (url != null && !url.trim().isEmpty()) {
                 prefs.edit().putString("server_url", url.trim()).apply();
             }
+        }
+
+        @JavascriptInterface
+        public String getPcUrl() {
+            return prefs.getString("pc_url", DEFAULT_PC_URL);
+        }
+
+        @JavascriptInterface
+        public void setPcUrl(String url) {
+            if (url != null && !url.trim().isEmpty()) {
+                prefs.edit().putString("pc_url", url.trim()).apply();
+            }
+        }
+
+        @JavascriptInterface
+        public String getPhoneIp() {
+            return LocalBridgeServer.getPhoneIp();
         }
 
         @JavascriptInterface

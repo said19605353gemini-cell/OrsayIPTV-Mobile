@@ -350,19 +350,23 @@ video {
             <textarea id="upText" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal Adi&#10;http://.../yayin.m3u8"></textarea>
 
             <div class="row">
-                <button class="green" onclick="uploadM3u(false);">USB'ye Indir &amp; Kutucuk Ekle</button>
-                <button class="primary" onclick="uploadM3u(true);">Yukle &amp; TV'de Ac</button>
+                <button class="green" onclick="uploadM3u(false);">TV'ye Yukle &amp; Kutucuk Ekle</button>
+                <button class="primary" onclick="uploadM3u(true);">Yukle &amp; TV'de Hemen Ac</button>
             </div>
-            <div id="uploadStatus" class="note">Yuklediginiz liste hem PC'ye hem takili USB bellege indirilir, TV'de yeni kare kutucuk olarak acilir.</div>
+            <div id="uploadStatus" class="note">Sync gerekmeden listeden yeni kare kutucuk olusturur ve TV/USB'ye kaydeder.</div>
         </div>
     </div>
 
     <!-- TAB 4: AYARLAR -->
     <div id="tab-settings" class="tab-pane">
         <div class="card">
-            <div class="card-title">Baglanti Ayarlari</div>
-            <label class="lbl">PC Kopru Sunucusu (tv_kumanda)</label>
-            <input id="cfgServer" type="text" value="http://192.168.1.6:8787" />
+            <div class="card-title">Calisma Modu (PC'siz / Syncsiz)</div>
+            <div class="row" style="margin-bottom:8px;">
+                <button class="primary" onclick="selectModePreset('http://127.0.0.1:8787');">Dogrudan Telefon (PC'siz)</button>
+                <button onclick="selectModePreset('http://192.168.1.6:8787');">PC Koprusu (192.168.1.6)</button>
+            </div>
+            <label class="lbl">Aktif Sunucu Adresi</label>
+            <input id="cfgServer" type="text" value="http://127.0.0.1:8787" />
 
             <label class="lbl">Samsung TV IP Adresi (UPnP / DLNA)</label>
             <input id="cfgTvIp" type="text" value="192.168.1.9" />
@@ -371,14 +375,15 @@ video {
                 <button class="primary" onclick="saveSettings();">Kaydet ve Test Et</button>
                 <button onclick="queryUpnpDirect();">TV UPnP Test</button>
             </div>
-            <div id="settingsStatus" class="note">Varsayilan: PC 192.168.1.6:8787 | TV 192.168.1.9</div>
+            <div id="settingsStatus" class="note">Telefon Modu: PC olmadan Wi-Fi uzerinden dogrudan TV'ye baglanir.</div>
         </div>
 
         <div class="card">
             <div class="card-title">Hizli Bilgi</div>
             <div class="note">
-                1. PC'de <strong>kumandayi_baslat.bat</strong> acik oldugunda tam kontrol, kanal listesi, canlı yayın ve USB'ye M3U indirme calisir.<br/>
-                2. PC kapaliyken bile <strong>TV Ses -/+</strong>, <strong>TV Sessiz</strong> ve <strong>DLNA ile TV'ye At</strong> doğrudan Wi-Fi uzerinden TV'ye baglanir.
+                1. <strong>Dogrudan Telefon Modu</strong> acikken PC gerekmez: APK kendi icinde 8787 sunucusu acar ve TV uygulamasi telefonunuzu otomatik bulur.<br/>
+                2. M3U yuklediginizde Develop Sync gerekmeden TV'de yeni kare kutucuk olusur.<br/>
+                3. PC (<strong>192.168.1.6</strong>) aciksa yuklenen liste PC'deki USB bellege (F:\) de yedeklenir.
             </div>
         </div>
     </div>
@@ -392,7 +397,9 @@ video {
 </div>
 
 <script>
-var serverUrl = 'http://192.168.1.6:8787';
+var serverUrl = 'http://127.0.0.1:8787';
+var pcBackupUrl = 'http://192.168.1.6:8787';
+var phoneLanIp = '';
 var tvIp = '192.168.1.9';
 var lastStatus = null;
 var lastUpnpVol = 20;
@@ -487,19 +494,23 @@ function refreshStatus() {
     apiRequest('GET', '/api/status', null, function (ok, st) {
         var pill = document.getElementById('connPill');
         var box = document.getElementById('nowBox');
+        var isPhoneMode = (serverUrl.indexOf('127.0.0.1') !== -1 || serverUrl.indexOf('localhost') !== -1);
         if (!ok || !st) {
             pill.className = 'pill';
-            pill.innerHTML = 'PC Sunucu Kapali';
-            box.innerHTML = 'PC kumanda sunucusuna (<strong>' + escapeHtml(serverUrl) + '</strong>) ulasilamadi. Ayarlar sekmesinden IP kontrol edin veya dogrudan TV UPnP ses butonlarini kullanin.';
+            pill.innerHTML = 'Sunucu Kapali';
+            box.innerHTML = 'Sunucuya (<strong>' + escapeHtml(serverUrl) + '</strong>) ulasilamadi.';
             return;
         }
         lastStatus = st;
+        if (st.phoneIp) { phoneLanIp = st.phoneIp; }
+        var myAddr = isPhoneMode ? ('Telefon: ' + (st.phoneIp || phoneLanIp || 'Wi-Fi') + ':8787') : serverUrl;
         if (st.tvOnline) {
             pill.className = 'pill ok';
             pill.innerHTML = 'TV Bagli (' + escapeHtml(st.tvIp || tvIp) + ')';
             var s = st.tvState || {};
             var ch = s.playingChannel ? s.playingChannel.name : 'Kanal secilmedi';
             box.innerHTML =
+                'Baglanti: <strong>' + escapeHtml(myAddr) + '</strong><br/>' +
                 'Liste: <strong>' + escapeHtml(s.activeTileLabel || 'Kutucuk Ekrani') + '</strong><br/>' +
                 'Oynayan: <strong>' + escapeHtml(ch) + '</strong> (' + escapeHtml(s.playerState || 'idle') + ')<br/>' +
                 'Ekran: ' + (s.fullscreen ? 'Tam Ekran' : (s.screen === 'home' ? 'Kutucuk Ana Ekran' : 'Liste')) +
@@ -508,8 +519,9 @@ function refreshStatus() {
             renderChannelList();
         } else {
             pill.className = 'pill';
-            pill.innerHTML = 'PC OK / TV Bekleniyor';
-            box.innerHTML = 'PC sunucusu acik (<strong>' + escapeHtml(serverUrl) + '</strong>), ancak TV uygulamasi (<strong>Orsay IPTV</strong>) henuz acik degil.';
+            pill.innerHTML = isPhoneMode ? 'TV Bekleniyor' : 'PC OK / TV Bekleniyor';
+            box.innerHTML = (isPhoneMode ? 'Telefon sunucusu hazir' : 'PC sunucusu hazir') +
+                ' (<strong>' + escapeHtml(myAddr) + '</strong>). TV\'de <strong>Orsay IPTV</strong> uygulamasini acinca otomatik baglanir.';
         }
     });
 }
@@ -565,7 +577,11 @@ function togglePhonePreview() {
         return;
     }
     vid.style.display = 'block';
-    vid.src = serverUrl + '/api/stream-proxy?url=' + encodeURIComponent(ch.url);
+    if (serverUrl.indexOf('127.0.0.1') !== -1 || serverUrl.indexOf('localhost') !== -1) {
+        vid.src = ch.url;
+    } else {
+        vid.src = serverUrl + '/api/stream-proxy?url=' + encodeURIComponent(ch.url);
+    }
     vid.play().catch(function () {});
 }
 
@@ -677,33 +693,50 @@ function uploadM3u(openNow) {
     }
 
     stEl.className = 'note';
-    stEl.innerHTML = 'Liste PC + USB bellege indiriliyor ve TV kutucugu olusturuluyor...';
+    stEl.innerHTML = 'Liste yukleniyor ve TV kutucugu olusturuluyor...';
 
-    apiRequest('POST', '/api/list/upload', {
+    var payload = {
         name: name,
         filename: pickedFileName || '',
         content: content,
         url: m3uUrl,
         openNow: !!openNow
-    }, function (ok, res) {
+    };
+
+    apiRequest('POST', '/api/list/upload', payload, function (ok, res) {
         if (!ok || !res || !res.ok) {
             stEl.className = 'note err';
-            stEl.innerHTML = 'Hata: ' + escapeHtml((res && res.error) ? res.error : 'PC sunucusuna ulasilamadi.');
+            stEl.innerHTML = 'Hata: ' + escapeHtml((res && res.error) ? res.error : 'Sunucuya ulasilamadi.');
             return;
         }
-        var usbTxt = res.usbSaved ? ('USB (' + escapeHtml((res.usbDrives || []).join(', ')) + ') kaydedildi') : 'PC lists/ kaydedildi (USB takili degil)';
+        var usbTxt = res.usbSaved
+            ? ('USB (' + escapeHtml((res.usbDrives || []).join(', ')) + ') kaydedildi')
+            : (res.phoneSaved ? 'Telefona kaydedildi & TV\'ye gonderildi' : 'PC lists/ kaydedildi');
         stEl.className = 'note ok';
         stEl.innerHTML =
             'Basarili: <strong>' + escapeHtml(res.label) + '</strong> (' + res.channelCount + ' kanal)<br/>' +
             'Dosya: ' + escapeHtml(res.filename) + ' &bull; ' + usbTxt + '<br/>' +
             'TV\'de yeni kutucuk olusturuldu.';
+
+        if (res.phoneSaved && pcBackupUrl && serverUrl.indexOf('127.0.0.1') !== -1) {
+            apiRequest('POST', pcBackupUrl + '/api/list/upload', payload, function (pOk, pRes) {
+                if (pOk && pRes && pRes.ok && pRes.usbSaved) {
+                    stEl.innerHTML += '<br/>Ek olarak PC USB (' + escapeHtml((pRes.usbDrives || []).join(', ')) + ') yedeklendi.';
+                }
+            });
+        }
     });
+}
+
+function selectModePreset(presetUrl) {
+    document.getElementById('cfgServer').value = presetUrl;
+    saveSettings();
 }
 
 function saveSettings() {
     var srv = document.getElementById('cfgServer').value.trim().replace(/\/+$/, '');
     var tv = document.getElementById('cfgTvIp').value.trim();
-    if (!srv) { srv = 'http://192.168.1.6:8787'; }
+    if (!srv) { srv = 'http://127.0.0.1:8787'; }
     if (!tv) { tv = '192.168.1.9'; }
     serverUrl = srv;
     tvIp = tv;
@@ -717,10 +750,10 @@ function saveSettings() {
     apiRequest('GET', '/api/status', null, function (ok, res) {
         if (ok && res) {
             box.className = 'note ok';
-            box.innerHTML = 'Baglandi! TV: ' + (res.tvOnline ? 'Acik (' + escapeHtml(res.tvIp) + ')' : 'Bekleniyor') + ' &bull; PC: ' + escapeHtml(srv);
+            box.innerHTML = 'Hazir! TV: ' + (res.tvOnline ? 'Bagli (' + escapeHtml(res.tvIp) + ')' : 'Bekleniyor') + ' &bull; ' + (res.phoneIp ? ('Telefon IP: ' + escapeHtml(res.phoneIp) + ':8787') : escapeHtml(srv));
         } else {
             box.className = 'note err';
-            box.innerHTML = 'PC koprusune ulasilamadi (' + escapeHtml(srv) + '). PC\'de kumandayi_baslat.bat acik mi?';
+            box.innerHTML = 'Sunucuya ulasilamadi (' + escapeHtml(srv) + ').';
         }
     });
 }
@@ -745,13 +778,24 @@ function queryUpnpDirect() {
 
 (function init() {
     if (hasAndroidBridge()) {
-        serverUrl = window.OrsayAndroid.getServerUrl() || serverUrl;
+        var savedSrv = window.OrsayAndroid.getServerUrl();
+        if (savedSrv) { serverUrl = savedSrv; }
         tvIp = window.OrsayAndroid.getTvIp() || tvIp;
+        if (typeof window.OrsayAndroid.getPcUrl === 'function') {
+            pcBackupUrl = window.OrsayAndroid.getPcUrl() || pcBackupUrl;
+        }
+        if (typeof window.OrsayAndroid.getPhoneIp === 'function') {
+            phoneLanIp = window.OrsayAndroid.getPhoneIp() || '';
+        }
     }
     document.getElementById('cfgServer').value = serverUrl;
     document.getElementById('cfgTvIp').value = tvIp;
     refreshStatus();
-    queryTvHwInfo();
+    if (hasAndroidBridge()) {
+        queryUpnpDirect();
+    } else {
+        queryTvHwInfo();
+    }
     setInterval(refreshStatus, 2000);
 })();
 </script>
